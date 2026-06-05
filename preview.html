@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STL Preview – mappebrowser</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/preview.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./lib/three/three.module.js",
+      "three/addons/": "./lib/three/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="preview-app">
+    <aside id="file-panel">
+      <header class="sidebar-header">
+        <h1>STL Preview</h1>
+        <p class="subtitle">Gennemse mapper og forhåndsvis filer</p>
+        <a class="nav-link" href="index.html">← Fuld CAD Viewer</a>
+      </header>
+
+      <section class="panel">
+        <div class="source-tabs" role="tablist">
+          <button id="mode-local" class="source-tab active" type="button" role="tab">Denne PC</button>
+          <button id="mode-server" class="source-tab" type="button" role="tab">Server</button>
+        </div>
+      </section>
+
+      <section class="panel" id="local-panel">
+        <button id="btn-pick-folder" class="file-btn" type="button">Vælg mappe på denne PC</button>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden />
+        <p id="local-path" class="hint">Klik knappen og vælg en mappe i Windows (fx C:\Projekter\STL)</p>
+      </section>
+
+      <section class="panel" id="server-panel" hidden>
+        <label class="field-label" for="path-input">Sti på serveren</label>
+        <div class="path-row">
+          <input id="path-input" class="text-input" type="text" value="." placeholder="samples" spellcheck="false" />
+          <button id="btn-go" class="btn secondary compact" type="button">Åbn</button>
+        </div>
+        <p id="browse-root" class="hint"></p>
+      </section>
+
+      <section class="panel panel-grow">
+        <div class="list-header">
+          <h2>Filer</h2>
+          <span id="stl-count" class="badge">0 STL</span>
+        </div>
+        <div id="file-list" class="file-list">
+          <p class="hint panel-pad">Vælg en mappe ovenfor</p>
+        </div>
+      </section>
+
+      <section class="panel" id="file-info" hidden>
+        <h2>Valgt fil</h2>
+        <dl class="info-list compact">
+          <dt>Fil</dt><dd id="info-name">–</dd>
+          <dt>Størrelse</dt><dd id="info-size">–</dd>
+          <dt>Triangler</dt><dd id="info-tris">–</dd>
+          <dt>Mål (mm)</dt><dd id="info-dims">–</dd>
+          <dt>BBox centrum</dt><dd id="info-center">–</dd>
+        </dl>
+        <button id="btn-open-viewer" class="btn secondary btn-spaced" type="button">Åbn i CAD Viewer</button>
+      </section>
+    </aside>
+
+    <main id="preview-viewport">
+      <div id="preview-status" class="status">Vælg en mappe på din PC</div>
+      <div id="preview-loading" class="loading" hidden>
+        <div class="spinner"></div>
+        <p>Indlæser STL…</p>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/preview.js?v=3"></script>
+</body>
+</html>

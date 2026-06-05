@@ -1,14 +1,15 @@
 # CAD Viewer – Delivery Summary
 
-**Dato:** 5. juni 2026  
+**Dato:** 5. juni 2026 (opdateret)  
 **Projekt:** `/home/per/Projects/cad-viewer`  
+**GitHub:** https://github.com/ShadowMasterJedi/cad-viewer  
 **Status:** Funktionel prototype – klar til videre udvikling
 
 ---
 
 ## Hvad er leveret
 
-Offline 3D-viewer til **STL** og **STEP** med dansk UI, måling i mm og placering i origo (0,0,0). Alt kører lokalt i browseren via Python HTTP-server.
+Offline 3D-viewer til **STL** og **STEP** med dansk UI, måling i mm, placering i origo (0,0,0) og **STL mappebrowser** med 3D-preview. Alt kører lokalt i browseren via Python-server (`server.py`).
 
 ### Kernefunktioner
 
@@ -24,6 +25,20 @@ Offline 3D-viewer til **STL** og **STEP** med dansk UI, måling i mm og placerin
 | STL pre-analyse log (før import) | ✅ |
 | Klik punkt → origo (manuel placering) | ✅ |
 | LAN-adgang (`0.0.0.0` + `open-firewall.sh`) | ✅ |
+| **STL mappebrowser** (`preview.html`) | ✅ |
+| **Browse mappe på Windows-PC** (Directory Picker) | ✅ |
+| **Browse mappe på server** (`/api/list`) | ✅ |
+| **Åbn STL fra preview i CAD Viewer** | ✅ |
+
+### STL mappebrowser (`preview.html`)
+
+To tilstande:
+
+1. **Denne PC** (standard) – brugeren vælger en mappe på sin egen maskine (fx `C:\Projekter\STL` på Windows). Browseren læser filer lokalt; serveren ser ikke Windows-stier. Undermapper kan navigeres (Chrome/Edge: `showDirectoryPicker`; fallback: `webkitdirectory`).
+
+2. **Server** – browse mapper på Linux-serveren via REST API (`/api/list`, `/api/browse-root`). Kræver `server.py` (startes med `./start.sh`).
+
+Preview viser: filstørrelse, triangler, mål (mm), bbox-centrum. Knap **«Åbn i CAD Viewer»** overfører filen til fuld viewer.
 
 ### Placeringstilstande (origo)
 
@@ -31,17 +46,22 @@ Offline 3D-viewer til **STL** og **STEP** med dansk UI, måling i mm og placerin
 - **Min-hjørne** – bbox minimum i (0,0,0)
 - **Bund på Z=0** – centreret i XY, bund på Z=0
 - **BBox-centrum** – geometrisk centrum i origo
-- **Valgt punkt** – manuelt klikket punkt (gemmes separat)
+- **Valgt punkt** – manuelt klikket punkt (gemmes separat i `pickModelState`)
 - **Original position** – ingen flytning
 
 ### Vigtige filer
 
 ```
 cad-viewer/
-├── index.html              # UI + import map
-├── css/style.css           # Layout og tema
+├── index.html              # Fuld CAD Viewer UI
+├── preview.html            # STL mappebrowser + preview
+├── server.py               # HTTP-server + /api/list JSON API
+├── css/
+│   ├── style.css           # Fælles tema
+│   └── preview.css         # Preview-layout
 ├── js/
 │   ├── app.js              # Filindlæsning, placering, events
+│   ├── preview.js          # Mappebrowser (lokal + server)
 │   ├── viewer.js           # Three.js scene, kamera, helpers
 │   ├── geometry-analysis.js # Bbox, flatten, align, snapshots
 │   ├── stl-preanalysis.js  # STL-log + hul-detektion
@@ -51,8 +71,9 @@ cad-viewer/
 ├── lib/three/              # Three.js (manuelt hentet)
 ├── lib/occt-import-js/     # STEP WASM
 ├── samples/                # cube.stl, washer-offset.stl
-├── start.sh                # Starter server på port 8080
+├── start.sh                # Starter server.py på port 8080
 ├── open-firewall.sh        # UFW-regel for LAN
+├── delivery_summary.md     # Denne fil
 └── README.md
 ```
 
@@ -61,18 +82,7 @@ cad-viewer/
 - Vanilla JavaScript (ES modules)
 - Three.js r160+ (lokale filer, ingen npm)
 - occt-import-js (STEP → mesh)
-- Python 3 `http.server`
-
----
-
-## Kendte begrænsninger
-
-1. **Hul-detektion** virker ikke på alle emner (fx `001.stl` – plade ~60×4×60 mm uden detekteret cirkulært hul). Oval/slot/firkantet hul understøttes ikke endnu.
-2. **Manuel pick** flytter ét punkt ad gangen – flere klik overskriver hinanden (kun sidste pick tæller).
-3. **«Anvend placering igen»** kræver at dropdown står på **«Valgt punkt i origo»** for at gendanne manuel placering; andre tilstande erstatter pick (med besked).
-4. **BBox-centrum ≠ hul-centrum** – emnet kan se forskudt ud selvom hul er i origo.
-5. **Ingen npm/build** – biblioteker er kopieret manuelt til `lib/`.
-6. **STEP** kan være langsom på store filer; ingen progress bar ud over loading-tekst.
+- Python 3 `server.py` (ThreadingHTTPServer + statiske filer + JSON API)
 
 ---
 
@@ -81,16 +91,42 @@ cad-viewer/
 ```bash
 cd ~/Projects/cad-viewer
 ./start.sh
-# Åbn http://localhost:8080
-# Ctrl+F5 efter kodeændringer (cache-buster i app.js?v=16)
 ```
 
-Fra andre enheder på LAN:
+| Side | URL |
+|------|-----|
+| CAD Viewer | http://localhost:8080 |
+| STL Preview | http://localhost:8080/preview.html |
+
+**Ctrl+F5** efter kodeændringer.
+
+### Fra andre enheder på LAN
 
 ```bash
 ./open-firewall.sh   # én gang, kræver sudo
-# Brug IP fra start.sh output, fx http://192.168.50.119:8080
+# Brug IP fra start.sh, fx:
+# http://192.168.50.119:8080/preview.html
 ```
+
+### Browse STL på serveren (anden mappe)
+
+```bash
+STL_BROWSE_ROOT=/sti/til/stl-filer ./start.sh
+```
+
+Vælg fanen **Server** i preview og indtast relativ sti (fx `samples`).
+
+---
+
+## Kendte begrænsninger
+
+1. **Hul-detektion** virker ikke på alle emner (fx `001.stl`). Oval/slot/firkantet hul understøttes ikke endnu.
+2. **Manuel pick** – kun sidste klik tæller; flere klik flytter nye punkter til origo.
+3. **«Anvend placering igen»** – vælg **«Valgt punkt i origo»** for at gendanne manuel placering.
+4. **BBox-centrum ≠ hul-centrum** – emnet kan se forskudt ud selvom hul er i origo.
+5. **Preview «Denne PC»** – kræver moderne browser; ældre browsere indlæser hele mappetræet på én gang.
+6. **Server vs. PC** – Windows-stier (`C:\...`) kan ikke indtastes i server-feltet; brug **Denne PC**-fanen.
+7. **STEP** kan være langsom; ingen dedikeret progress bar.
 
 ---
 
@@ -104,16 +140,21 @@ Fra andre enheder på LAN:
 
 ---
 
-## Session-noter (seneste arbejde)
+## Session-noter
 
-- Rettet pick-origin: klik målte på vist model men gendannede før flytning
-- Separat `baseModelState` / `pickModelState` så «Anvend placering igen» ikke overskriver manuel placering
-- Hover viser afstand til origo under pick
-- Advarsel når klik-punkt allerede er i origo
-- Forbedret hul-detektion (flere snitplaner på tynde plader)
-- STL-log med diagnose per akse når hul ikke findes
+### Oprindelig leverance
+- Pick-origin, STL pre-analyse, origo-placering, LAN-adgang
+- `baseModelState` / `pickModelState` adskilt
 
-**Seneste cache-version:** `app.js?v=16`
+### Seneste tilføjelse (STL preview)
+- `server.py` med `/api/list` og `/api/browse-root`
+- `preview.html` + `preview.js` med to browse-tilstande
+- Lokal mappe-vælger på Windows (Directory Picker API)
+- Overførsel af lokal STL til CAD Viewer via `sessionStorage` + blob URL
+- `start.sh` stopper gammel proces på porten og starter `server.py`
+- Tydelig fejlbesked ved forkert server (HTML i stedet for JSON)
+
+**Seneste cache-version:** `preview.js?v=3`, `app.js` (se `index.html`)
 
 ---
 
@@ -121,40 +162,42 @@ Fra andre enheder på LAN:
 
 ### Høj prioritet
 
-- [ ] **Hul-detektion for `001.stl`** – test med brugerens fil; understøt oval/slot/firkantet udskæring
-- [ ] **Bekræftelse ved pick** – vis valgt punkt + flytning i mm før endelig placering (undgå flere utilsigtede klik)
-- [ ] **Visuelt origo-markør vs. emne** – tydeligere feedback når bbox-centrum og hul-centrum afviger
+- [ ] **Hul-detektion for `001.stl`** – oval/slot/firkantet udskæring
+- [ ] **Bekræftelse ved pick** – vis flytning i mm før endelig placering
+- [ ] **Visuelt origo-markør vs. emne** – tydeligere feedback ved bbox/hul-afvigelse
 
 ### Medium prioritet
 
-- [ ] **STEP placering** – verificer origo/placering for STEP-samlinger med flere meshes
-- [ ] **«Anvend placering igen»** – omdøb eller skjul når pick-tilstand er aktiv (mindre forvirring)
-- [ ] **Mål mod origo** – vis afstand fra vilkårligt punkt til (0,0,0) uden at flytte modellen
-- [ ] **Gem/hent placering** – eksportér offset som JSON til genbrug ved reload
+- [ ] **STEP i preview** – kun STL understøttes i mappebrowseren pt.
+- [ ] **Søg/filter** i STL-liste (mange filer i mappe)
+- [ ] **Thumbnail** eller lille wireframe i filliste
+- [ ] **Gem/hent placering** – eksportér offset som JSON
 - [ ] **Progress bar** ved STEP-konvertering
 
-### Lav prioritet / nice-to-have
+### Lav prioritet
 
-- [ ] npm-baseret build (valgfrit) for nemmere Three.js-opdateringer
-- [ ] Eksport af målt bbox/pick-punkt til udklipsholder
-- [ ] Mørkt/lyst tema-toggle
-- [ ] Touch-venlig pick på tablet (testet delvist via LAN)
-- [ ] Unit-tests for `geometry-analysis.js` og `stl-preanalysis.js` (Node + import map)
+- [ ] npm-baseret build (valgfrit)
+- [ ] Unit-tests for `geometry-analysis.js`, `stl-preanalysis.js`, `server.py`
+- [ ] `favicon.ico` (undgå 404 i log)
 
 ### Teknisk gæld
 
-- [ ] Fjern duplikeret `updateAlignModeOptions`-kald ved fil-load
-- [ ] Dokumentér Z-up konvention i README (vs. Three.js default Y-up)
-- [ ] Tilføj `001.stl` som sample hvis bruger godkender (copyright/størrelse)
+- [ ] Dokumentér Z-up konvention tydeligere i README
+- [ ] Tilføj `001.stl` som sample hvis bruger godkender
 
 ---
 
-## Forslag til næste session
+## Git
 
-1. Indlæs `001.stl` og log hul-detektion per akse fra STL-panelet
-2. Ét pick-klik på hul-center set ovenfra → verificer `Valgt punkt i origo` + «Anvend placering igen»
-3. Udvid hul-detektion eller tilføj «snap til cirkel» ved pick (vælg 3 punkter på hulkant)
+```bash
+# Klon
+git clone git@github.com:ShadowMasterJedi/cad-viewer.git
+
+# Branch
+cursor/cad-viewer-initial-delivery
+main
+```
 
 ---
 
-*Genereret ved sessionsafslutning – CAD Viewer prototype.*
+*Opdateret efter STL mappebrowser – CAD Viewer prototype.*

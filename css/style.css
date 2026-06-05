@@ -53,6 +53,16 @@ html, body {
   margin-top: 0.25rem;
 }
 
+.nav-link {
+  display: inline-block;
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.nav-link:hover { text-decoration: underline; }
+
 .panel {
   padding: 1rem;
   border-bottom: 1px solid var(--border);

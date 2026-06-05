@@ -520,3 +520,29 @@ $('#btn-pick-origin').addEventListener('click', () => togglePickOrigin());
 
 updateAlignModeOptions(false);
 initOcct().catch((err) => console.warn('OCCT preload failed:', err));
+
+const urlParams = new URLSearchParams(window.location.search);
+const stlFromUrl = urlParams.get('stl');
+const pendingBlobUrl = sessionStorage.getItem('pendingStlBlobUrl');
+const pendingName = sessionStorage.getItem('pendingStlName');
+
+if (pendingBlobUrl) {
+  sessionStorage.removeItem('pendingStlBlobUrl');
+  sessionStorage.removeItem('pendingStlName');
+  fetch(pendingBlobUrl)
+    .then((res) => res.arrayBuffer())
+    .then((buffer) => loadFile(new File([buffer], pendingName || 'model.stl')))
+    .then(() => URL.revokeObjectURL(pendingBlobUrl))
+    .catch((err) => setStatus(`Fejl ved indlæsning: ${err.message}`));
+} else if (stlFromUrl) {
+  fetch(stlFromUrl)
+    .then((res) => {
+      if (!res.ok) throw new Error('Fil ikke fundet');
+      return res.arrayBuffer();
+    })
+    .then((buffer) => {
+      const name = stlFromUrl.split('/').pop() || 'model.stl';
+      return loadFile(new File([buffer], name));
+    })
+    .catch((err) => setStatus(`Fejl ved indlæsning: ${err.message}`));
+}

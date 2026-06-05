@@ -6,12 +6,20 @@ PORT="${1:-8080}"
 LAN_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
 LAN_IP="${LAN_IP:-$(hostname -I 2>/dev/null | awk '{print $1}')}"
 
+if command -v lsof >/dev/null 2>&1 && lsof -ti :"${PORT}" >/dev/null 2>&1; then
+  echo "Port ${PORT} er optaget – stopper gammel server…"
+  lsof -ti :"${PORT}" | xargs -r kill 2>/dev/null || true
+  sleep 1
+fi
+
 echo "CAD Viewer starter på port ${PORT}"
 echo ""
 echo "  Lokalt:    http://localhost:${PORT}"
+echo "  Preview:   http://localhost:${PORT}/preview.html"
 if [ -n "$LAN_IP" ]; then
   echo "  Netværk:   http://${LAN_IP}:${PORT}"
+  echo "  Preview:   http://${LAN_IP}:${PORT}/preview.html"
 fi
 echo ""
 echo "Tryk Ctrl+C for at stoppe"
-python3 -m http.server "$PORT" --bind 0.0.0.0
+python3 server.py "$PORT"
