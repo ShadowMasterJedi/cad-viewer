@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAD Viewer – STL & STEP</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./lib/three/three.module.js",
+      "three/addons/": "./lib/three/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <header class="sidebar-header">
+        <h1>CAD Viewer</h1>
+        <p class="subtitle">Offline STL & STEP viewer</p>
+      </header>
+
+      <section class="panel">
+        <h2>Åbn fil</h2>
+        <label class="file-btn" for="file-input">
+          Vælg fil (.stl, .step, .stp)
+        </label>
+        <input type="file" id="file-input" accept=".stl,.step,.stp,.STL,.STEP,.STP" hidden />
+        <p class="hint">eller træk filen hertil</p>
+      </section>
+
+      <section class="panel" id="model-info" hidden>
+        <h2>Model</h2>
+        <dl class="info-list">
+          <dt>Fil</dt><dd id="info-filename">–</dd>
+          <dt>Format</dt><dd id="info-type">–</dd>
+          <dt>Geometri</dt><dd id="info-geometry">–</dd>
+          <dt>Form</dt><dd id="info-shape">–</dd>
+          <dt>Dele</dt><dd id="info-parts">–</dd>
+          <dt>Triangler</dt><dd id="info-triangles">–</dd>
+          <dt>Mål</dt><dd id="info-dims">–</dd>
+          <dt>Opr. centrum</dt><dd id="info-original-center">–</dd>
+          <dt>Hul (STL)</dt><dd id="info-hole">–</dd>
+          <dt>Hul↔bbox</dt><dd id="info-hole-offset">–</dd>
+          <dt>BBox-centrum nu</dt><dd id="info-current-center">–</dd>
+          <dt>Z min / max</dt><dd id="info-z-range">–</dd>
+          <dt>Origo → overflade</dt><dd id="info-surface-dist">–</dd>
+          <dt>Placering</dt><dd id="info-position">–</dd>
+          <dt>Enhed</dt><dd>mm</dd>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <h2>Målinger</h2>
+        <div class="btn-group">
+          <button id="btn-measure" class="btn" title="Klik to punkter på modellen">Mål afstand</button>
+          <button id="btn-bbox" class="btn secondary">Vis mål (bbox)</button>
+          <button id="btn-clear-measure" class="btn secondary">Ryd mål</button>
+        </div>
+        <div id="measure-result" class="measure-result" hidden>
+          <p id="measure-label" class="measure-label"></p>
+          <p id="measure-value" class="measure-value"></p>
+        </div>
+        <dl class="info-list" id="bbox-info" hidden>
+          <dt>Bredde (X)</dt><dd id="bbox-x">–</dd>
+          <dt>Dybde (Y)</dt><dd id="bbox-y">–</dd>
+          <dt>Højde (Z)</dt><dd id="bbox-z">–</dd>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <h2>Visning</h2>
+        <div class="btn-group">
+          <button id="btn-fit" class="btn secondary">Tilpas visning</button>
+          <button id="btn-reset" class="btn secondary">Nulstil kamera</button>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-grid" checked />
+          <span>Gitter (mm)</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-axes" checked />
+          <span>Akser</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-wireframe" />
+          <span>Wireframe</span>
+        </label>
+        <label class="field-label" for="align-mode">Placering i origo</label>
+        <select id="align-mode" class="select-input">
+          <option value="hole" hidden>Cirkulært hul i (0,0,0)</option>
+          <option value="pick" hidden>Valgt punkt i origo</option>
+          <option value="corner">Min-hjørne i (0,0,0)</option>
+          <option value="base">Bund på Z=0</option>
+          <option value="center">BBox-centrum i (0,0,0)</option>
+          <option value="none">Original position</option>
+        </select>
+        <p class="hint align-hint">Emner med hul: vælg "Cirkulært hul". Uden hul: klik punkt → vælg "Valgt punkt i origo".</p>
+        <button id="btn-pick-origin" class="btn btn-spaced">Klik punkt → origo</button>
+        <button id="btn-recenter" class="btn secondary" title="Gendanner valgt placering fra dropdown">Anvend placering igen</button>
+      </section>
+
+      <section class="panel" id="log-panel" hidden>
+        <h2>STL log (før import)</h2>
+        <pre id="stl-log" class="log-box"></pre>
+      </section>
+
+      <footer class="sidebar-footer">
+        <p>Alle filer behandles lokalt – intet uploades.</p>
+      </footer>
+    </aside>
+
+    <main id="viewport">
+      <div id="drop-overlay" class="drop-overlay" hidden>
+        <p>Slip filen her</p>
+      </div>
+      <div id="loading" class="loading" hidden>
+        <div class="spinner"></div>
+        <p id="loading-text">Indlæser…</p>
+      </div>
+      <div id="measure-hint" class="measure-hint" hidden></div>
+      <div id="status" class="status">Åbn en STL- eller STEP-fil for at komme i gang</div>
+    </main>
+  </div>
+
+  <script src="lib/occt-import-js/occt-import-js.js"></script>
+  <script type="module" src="js/app.js?v=16"></script>
+</body>
+</html>
